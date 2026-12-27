@@ -1,4 +1,4 @@
-Super Mario World - native PS5 port (PPSA99451) - version 1.5.1
+Super Mario World - native PS5 port (PPSA99451) - version 1.6.0
 ================================================================
 
 A native C port of Super Mario World (snesrev/smw) with the wide-snes 16:9
@@ -29,12 +29,14 @@ FEATURES
   - Rumble: a short low pulse when Mario lands, a stronger one when hurt. It
     can be toggled in the in-game settings menu.
   - In-game settings menu: hold L3 and press Touchpad (or press M on a
-    keyboard) to open. D-pad selects; left/right or Cross changes; Circle saves
-    and closes. Options: CRT filter, scanline strength, rumble, auto-updates
-    and aspect ratio (both next launch).
-  - Save states: hold L3 and click R3 to save slot 1. To load, hold L3 and
-    press L2, keeping the combo held for about half a second (a tap is ignored).
-    Volume: hold L3 and press Dpad Up/Down.
+    keyboard) to open. D-pad selects; left/right or Cross changes a setting or
+    runs Save State 1/Load State 1; Circle saves and closes. Options: CRT
+    filter, scanline strength, rumble, auto-updates, aspect ratio (both next
+    launch), Save State 1 and Load State 1.
+  - Save states: press L3 and R3 (either order) to save slot 1. To load, press
+    L3 and L2 (either order) and hold both for about half a second (a tap is
+    ignored). A "STATE 1 SAVED" / "HOLD TO LOAD" banner confirms the shortcut.
+    Volume: press L3 and Dpad Up/Down.
   - Audio: 512-sample buffer for low latency; volume shortcuts. Set
     AudioSamples to 1024 (or 2048) if a setup crackles.
   - Saves: original 2 KB SRAM at saves/smw.srm, plus the wide-snes per-save
@@ -68,16 +70,16 @@ UPDATES AND SIGNING
   Auto-updates are on by default; the settings menu has an Auto-updates switch
   (next launch), or set [General] DisableUpdateCheck = 0/1 in smw.ini.
   Version 1.5.0 is the first release with the fixed updater re-enabled.
-  Versions 1.2.0, 1.3.0 and 1.4.0 need a manual install of 1.5.1. The 1.2.0
+  Versions 1.2.0, 1.3.0 and 1.4.0 need a manual install of 1.6.0. The 1.2.0
   updater looks for the old .zip.sig asset; new releases never publish it, so
   it stops safely. Versions 1.3.0/1.4.0 had automatic downloads paused.
   A config carried over from 1.3.0/1.4.0 may still say DisableUpdateCheck = 1;
   change it or use the menu.
-  Version 1.5.1 updates the home-screen icon. The title-folder icon is
+  Version 1.5.1 introduced the new home-screen icon. The title-folder icon is
   replaced by the update, but the PS5 can cache the home-screen tile; re-register
   the title after updating to refresh it.
-  The release is signed with Ed25519; 1.5.1's detached signature is
-  SuperMarioWorld-PS5-1.5.1.zip.ed25519 (not .zip.sig), checked against
+  The release is signed with Ed25519; 1.6.0's detached signature is
+  SuperMarioWorld-PS5-1.6.0.zip.ed25519 (not .zip.sig), checked against
   docs/smw-update-key.pub. The updater leaves its curl handles open because
   curl_easy_cleanup can wait forever on a PS5 TLS connection (the Frequency and
   Perfect Eye PS5 updaters use the same rule).
@@ -104,7 +106,7 @@ REQUIREMENTS
 FILES IN THIS FOLDER
   eboot.bin            the signed PS5 title
   cacert.pem           CA bundle for the updater's HTTPS connection
-  sce_sys/param.json   title metadata (title id PPSA99451, version 1.5.1)
+  sce_sys/param.json   title metadata (title id PPSA99451, version 1.6.0)
   sce_sys/icon0.png    home-screen icon
   sce_module/libc.prx  the SDK's libc module
   smw.ini              game configuration
@@ -134,7 +136,7 @@ INSTALL
      can be removed after the first build, or kept so the title can rebuild.
      To force a rebuild, delete smw_assets.dat and launch again. If no ROM is
      present when you delete it, put the ROM back before launching.
-  6. To update from 1.1.1, 1.2.0, 1.3.0 or 1.4.0, install 1.5.1 by hand:
+  6. To update from 1.1.1, 1.2.0, 1.3.0 or 1.4.0, install 1.6.0 by hand:
      replace the title files but keep rom/ and saves/. The release does not
      include smw_assets.dat, so the next launch can rebuild it from your ROM.
      Back up saves/ first. After that, 1.5.0 and later check GitHub at each start and
@@ -159,14 +161,18 @@ CONTROLS
   (Create) is still accepted if you prefer it. An smw.ini carried over from
   1.1.0 or earlier still says Back until you change that entry.
   Shortcuts:
-    Save state slot 1: hold L3 and click R3
-    Load state slot 1: hold L3 and press L2, holding both for about 0.5 s
-    Volume up/down:   hold L3 and press DpadUp/DpadDown
-    Settings menu:    hold L3 and press Touchpad (keyboard: M)
-  The last button in a "+" combination is the trigger. In the settings menu,
-  D-pad (or arrow keys) selects, left/right (or A/D) or Cross (Enter) changes,
-  and Circle (Start/Escape) saves and closes. Shortcut mappings, EnableGamepad1/2
-  and the Controls line are all in smw.ini.
+    Save state slot 1: L3+R3 (either order)
+    Load state slot 1: L3+L2 (either order), hold both for about 0.5 s
+    Volume up/down:   L3+DpadUp/DpadDown (either order)
+    Settings menu:    L3+Touchpad (keyboard: M); Save State 1/Load State 1 are
+                      also in the menu
+  Two-button "+" combinations work in either order. If an smw.ini has no
+  Save/Load/Volume gamepad mappings they are filled in with these defaults; an
+  old Load=L2+R2 mapping keeps working and L3+L2 is added. In the settings
+  menu, D-pad (or arrow keys) selects, left/right (or A/D) or Cross (Enter)
+  changes or runs Save State 1/Load State 1, and Circle (Start/Escape) saves
+  and closes. Shortcut mappings, EnableGamepad1/2 and the Controls line are
+  all in smw.ini.
 
 CONFIGURATION (smw.ini)
   [Graphics] ExtendedAspectRatio = 71   16:9; 0 = 4:3
@@ -222,10 +228,10 @@ KNOWN LIMITATIONS
     built; progress is in smw.log.
   - Widescreen coverage is the wide-snes implementation and not every rare
     visual edge case has been play-tested; report reproducible issues.
-  - Auto-updates need a manual bridge to 1.5.1. Versions 1.2.0, 1.3.0 and
+  - Auto-updates need a manual bridge to 1.6.0. Versions 1.2.0, 1.3.0 and
     1.4.0 do not update themselves safely: 1.2.0 expects the old .zip.sig
     (never published for new releases), and 1.3.0/1.4.0 had automatic downloads
-    paused. Install 1.5.1 manually; later releases use .zip.ed25519 and update
+    paused. Install 1.6.0 manually; later releases use .zip.ed25519 and update
     themselves.
   - A homebrew loader is required; this is not a retail/PKG install.
 

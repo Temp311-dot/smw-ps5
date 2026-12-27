@@ -170,6 +170,10 @@ static GamepadMapEnt *joymap_ents;
 static int joymap_size;
 static uint8 has_assigned_joypad_controls;
 static bool has_assigned_gamepad_menu;
+static bool has_assigned_gamepad_save;
+static bool has_assigned_gamepad_load;
+static bool has_assigned_gamepad_volume_up;
+static bool has_assigned_gamepad_volume_down;
 
 static int CountBits32(uint32 n) {
   int count = 0;
@@ -178,7 +182,7 @@ static int CountBits32(uint32 n) {
   return count;
 }
 
-static void GamepadMap_Add(int button, uint32 modifiers, uint16 cmd) {
+static void GamepadMap_AddRaw(int button, uint32 modifiers, uint16 cmd) {
   if ((joymap_size & 0xff) == 0) {
     if (joymap_size > 1000)
       Die("Too many joypad keys"); 
@@ -196,6 +200,28 @@ static void GamepadMap_Add(int button, uint32 modifiers, uint16 cmd) {
   ent->cmd = cmd;
   ent->next = *p;
   *p = i + 1;
+}
+
+static void GamepadMap_Add(int button, uint32 modifiers, uint16 cmd) {
+  GamepadMap_AddRaw(button, modifiers, cmd);
+  /* Two-button combos should work in either press order.  A mapping is stored
+   * under the last button pressed, so add the mirror mapping as well. */
+  if (CountBits32(modifiers) == 1) {
+    const int player_offset = (button / kGamepadBtn_Count) * kGamepadBtn_Count;
+    const int trigger = button - player_offset;
+    int modifier = 0;
+    while ((modifiers & (1u << modifier)) == 0)
+      modifier++;
+    if (trigger != modifier)
+      GamepadMap_AddRaw(modifier + player_offset, 1u << trigger, cmd);
+  }
+}
+
+static bool GamepadMap_HasCombo(int button, uint32 modifiers, uint16 cmd) {
+  for (int e = joymap_first[button]; e != 0; e = joymap_ents[e - 1].next)
+    if (joymap_ents[e - 1].cmd == cmd && joymap_ents[e - 1].modifiers == modifiers)
+      return true;
+  return false;
 }
 
 int FindCmdForGamepadButton(int button, uint32 modifiers) {
@@ -291,6 +317,24 @@ static void RegisterDefaultKeys(void) {
     GamepadMap_Add(kGamepadBtn_Touchpad, 1u << kGamepadBtn_L3, kKeys_Menu);
     GamepadMap_Add(kGamepadBtn_Touchpad + kGamepadBtn_Count, 1u << kGamepadBtn_L3, kKeys_Menu);
   }
+  /* A custom or very old smw.ini can lack the save/load/volume bindings that
+   * every shipped PS5 config has.  Fill only the missing ones so the default
+   * shortcuts (and the matching docs) still work. */
+  if (!has_assigned_gamepad_save)
+    GamepadMap_Add(kGamepadBtn_R3, 1u << kGamepadBtn_L3, kKeys_Save);
+  if (!has_assigned_gamepad_load) {
+    GamepadMap_Add(kGamepadBtn_L2, 1u << kGamepadBtn_L3, kKeys_Load);
+  } else {
+    /* 1.1.x/1.2.0 shipped Load = L2+R2.  Keep that working and also accept the
+     * current L3+L2 shortcut for a config carried through an update. */
+    if (GamepadMap_HasCombo(kGamepadBtn_L2, 1u << kGamepadBtn_R2, kKeys_Load) ||
+        GamepadMap_HasCombo(kGamepadBtn_R2, 1u << kGamepadBtn_L2, kKeys_Load))
+      GamepadMap_Add(kGamepadBtn_L2, 1u << kGamepadBtn_L3, kKeys_Load);
+  }
+  if (!has_assigned_gamepad_volume_up)
+    GamepadMap_Add(kGamepadBtn_DpadUp, 1u << kGamepadBtn_L3, kKeys_VolumeUp);
+  if (!has_assigned_gamepad_volume_down)
+    GamepadMap_Add(kGamepadBtn_DpadDown, 1u << kGamepadBtn_L3, kKeys_VolumeDown);
 }
 
 static int GetIniSection(const char *s) {
@@ -359,6 +403,14 @@ static bool HandleIniConfig(int section, const char *key, char *value) {
           int id = kKeyNameId[i].id;
           if (id == kKeys_Menu)
             has_assigned_gamepad_menu = true;
+          else if (id == kKeys_Save)
+            has_assigned_gamepad_save = true;
+          else if (id == kKeys_Load)
+            has_assigned_gamepad_load = true;
+          else if (id == kKeys_VolumeUp)
+            has_assigned_gamepad_volume_up = true;
+          else if (id == kKeys_VolumeDown)
+            has_assigned_gamepad_volume_down = true;
           has_assigned_joypad_controls |= (id == kKeys_Controls) ? 1 : (id == kKeys_ControlsP2) ? 2 : 0;
           ParseGamepadArray(id == kKeys_ControlsP2 ? 1 : 0, value, kKeyNameId[i].id, kKeyNameId[i].size);
           return true;

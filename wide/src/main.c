@@ -92,6 +92,8 @@ static struct {
   uint8 crt_filter, scanline_strength, rumble, disable_update_check, extended_aspect_ratio;
 } g_menu_initial;
 static uint8 g_current_window_scale;
+static char s_state_toast[32];
+static int s_state_toast_frames;
 static uint32 g_input_state;
 static bool g_display_perf;
 static int g_curr_fps;
@@ -105,6 +107,8 @@ static GamepadInfo g_gamepad[2];
 static void UpdatePendingLoadShortcut(void);
 static void CancelPendingLoadShortcut(void);
 static void DrawSettingsMenu(uint8 *pixels, size_t pitch, int width, int height, int render_scale);
+static void DrawStateToast(uint8 *pixels, size_t pitch, int width, int height, int render_scale);
+static void TickStateToast(void);
 static void MenuOpen(void);
 static void MenuClose(void);
 static void MenuToggle(void);
@@ -291,7 +295,7 @@ static uint32 ScriptedInput(void) {
     g_script_len = 0;
     FILE *f = fopen("input_script.txt", "r");
     if (f) {
-      char line[128], name[32];
+      char line[128], name[32], name2[32], dir[8];
       unsigned n;
       while (fgets(line, sizeof line, f) && g_script_len < 512) {
         if (sscanf(line, "wait %u", &n) == 1) {
@@ -302,6 +306,29 @@ static uint32 ScriptedInput(void) {
           snprintf(g_script_names[idx], 32, "%s", name);
         } else if (sscanf(line, "turbo %u", &n) == 1) {
           g_script[g_script_len++] = (ScriptStep){ 1, 0, 2000 + (int)n };
+        } else if (sscanf(line, "pad %7s %31s", dir, name2) == 2) {  // host gamepad-mapping test aid
+          int b = -1;
+          if (!strcmp(name2, "L3")) b = kGamepadBtn_L3;
+          else if (!strcmp(name2, "R3")) b = kGamepadBtn_R3;
+          else if (!strcmp(name2, "L2")) b = kGamepadBtn_L2;
+          else if (!strcmp(name2, "R2")) b = kGamepadBtn_R2;
+          else if (!strcmp(name2, "L1")) b = kGamepadBtn_L1;
+          else if (!strcmp(name2, "R1")) b = kGamepadBtn_R1;
+          else if (!strcmp(name2, "Touchpad")) b = kGamepadBtn_Touchpad;
+          else if (!strcmp(name2, "Start")) b = kGamepadBtn_Start;
+          else if (!strcmp(name2, "A")) b = kGamepadBtn_A;
+          else if (!strcmp(name2, "B")) b = kGamepadBtn_B;
+          else if (!strcmp(name2, "X")) b = kGamepadBtn_X;
+          else if (!strcmp(name2, "Y")) b = kGamepadBtn_Y;
+          else if (!strcmp(name2, "DpadUp")) b = kGamepadBtn_DpadUp;
+          else if (!strcmp(name2, "DpadDown")) b = kGamepadBtn_DpadDown;
+          else if (!strcmp(name2, "DpadLeft")) b = kGamepadBtn_DpadLeft;
+          else if (!strcmp(name2, "DpadRight")) b = kGamepadBtn_DpadRight;
+          else if (!strcmp(name2, "Back")) b = kGamepadBtn_Back;
+          if (b >= 0) {
+            const int pressed = strcmp(dir, "down") == 0;
+            g_script[g_script_len++] = (ScriptStep){ 1, 0, 4000 + b * 2 + pressed };
+          }
         } else if (sscanf(line, "save %u", &n) == 1) {
           g_script[g_script_len++] = (ScriptStep){ 1, 0, 1 + (int)n };  // cmd = 1+slot: save
         } else if (sscanf(line, "load %u", &n) == 1) {
@@ -328,7 +355,10 @@ static uint32 ScriptedInput(void) {
   if (g_script[g_script_pos].cmd) {
     int c = g_script[g_script_pos].cmd;
     g_script[g_script_pos].cmd = 0;
-    if (c >= 2000) g_turbo = (c - 2000) != 0;
+    if (c >= 4000) {
+      const int b = (c - 4000) / 2;
+      HandleGamepadInput(&g_gamepad[0], b, ((c - 4000) & 1) != 0);
+    } else if (c >= 2000) g_turbo = (c - 2000) != 0;
     else if (c >= 1000) snprintf(g_script_shot, sizeof g_script_shot, "%s.bmp", g_script_names[c - 1000]);
     else if (c >= 100) HandleCommand(kKeys_Load + (c - 100), true);
     else HandleCommand(kKeys_Save + (c - 1), true);
@@ -478,6 +508,8 @@ static void DrawPpuFrameWithPerf(void) {
     RenderNumber(pixel_buffer + pitch * render_scale, pitch, g_got_mismatch_count, render_scale == 4);
 
 #ifndef __PROSPERO__
+  DrawStateToast(pixel_buffer, pitch, g_snes_width * render_scale,
+                 g_snes_height * render_scale, render_scale);
   if (g_menu_open)
     DrawSettingsMenu(pixel_buffer, pitch, g_snes_width * render_scale,
                      g_snes_height * render_scale, render_scale);
@@ -673,6 +705,8 @@ static void Ps5ApplyCrtFilter(uint8_t *pixels, int width, int height) {
 
 static void Ps5Renderer_EndDraw(void) {
   Ps5ApplyCrtFilter(g_ps5_frame, g_ps5_frame_w, g_ps5_frame_h);
+  DrawStateToast(g_ps5_frame, (size_t)g_ps5_frame_w * 4,
+                 g_ps5_frame_w, g_ps5_frame_h, 1);
   if (g_menu_open)
     DrawSettingsMenu(g_ps5_frame, (size_t)g_ps5_frame_w * 4,
                      g_ps5_frame_w, g_ps5_frame_h, 1);
@@ -1054,6 +1088,7 @@ error_reading:;
       }
     }
 
+    TickStateToast();
     const bool frozen = g_paused || g_menu_open;
     if (frozen != audiopaused) {
       audiopaused = frozen;
@@ -1235,6 +1270,8 @@ enum {
   kSettings_Rumble,
   kSettings_DisableUpdateCheck,
   kSettings_AspectRatio,
+  kSettings_SaveState,
+  kSettings_LoadState,
   kSettings_RowCount,
 };
 
@@ -1244,6 +1281,8 @@ static const char *const kSettingsLabels[kSettings_RowCount] = {
   "RUMBLE",
   "AUTO-UPDATES (NEXT LAUNCH)",
   "ASPECT (NEXT LAUNCH)",
+  "SAVE STATE 1",
+  "LOAD STATE 1",
 };
 
 /* 5x7 font for the settings overlay.  Characters are stored in the same order
@@ -1357,6 +1396,39 @@ static void MenuTextOutlined(uint8 *pixels, size_t pitch, int width, int height,
   MenuTextDraw(pixels, pitch, width, height, x, y, scale, text, color);
 }
 
+static void ShowStateToast(const char *text) {
+  snprintf(s_state_toast, sizeof s_state_toast, "%s", text);
+  s_state_toast_frames = 90;  // about 1.5 seconds at 60 Hz
+}
+
+static void TickStateToast(void) {
+  if (s_state_toast_frames > 0)
+    s_state_toast_frames--;
+}
+
+static void DrawStateToast(uint8 *pixels, size_t pitch, int width, int height,
+                           int render_scale) {
+  if (!pixels || width <= 0 || height <= 0 || s_state_toast_frames <= 0 ||
+      s_state_toast[0] == 0)
+    return;
+  const int s = render_scale > 0 ? render_scale : 1;
+  const int game_w = width / s;
+  const int ui = game_w >= 320 ? 2 : 1;
+  const int font = ui * s;
+  const int pad = 4 * s;
+  const int text_w = MenuTextWidth(s_state_toast, font);
+  const int box_w = text_w + pad * 2;
+  const int box_h = 7 * font + pad * 2;
+  const int x = (width - box_w) / 2;
+  const int y = 8 * s;
+  MenuFillRect(pixels, pitch, width, height, x - 2 * s, y - 2 * s,
+               box_w + 4 * s, box_h + 4 * s, 0xD8B66A, 255);
+  MenuFillRect(pixels, pitch, width, height, x, y, box_w, box_h,
+               0x0B1524, 238);
+  MenuTextOutlined(pixels, pitch, width, height, x + pad, y + pad, font,
+                   s_state_toast, 0xFFF1A0, s);
+}
+
 static void MenuResetGamepadCommands(void) {
   g_input_state = 0;
   for (int i = 0; i < 2; i++) {
@@ -1450,6 +1522,14 @@ static void MenuAdjust(int delta) {
   case kSettings_AspectRatio:
     g_config.extended_aspect_ratio = g_config.extended_aspect_ratio ? 0 : 71;
     break;
+  case kSettings_SaveState:
+    HandleCommand(kKeys_Save, true);
+    MenuClose();
+    break;
+  case kSettings_LoadState:
+    HandleCommand(kKeys_Load, true);
+    MenuClose();
+    break;
   }
 }
 
@@ -1469,6 +1549,9 @@ static const char *MenuValue(int row, char *buf, size_t size) {
     return g_config.disable_update_check ? "OFF" : "ON";
   case kSettings_AspectRatio:
     return g_config.extended_aspect_ratio ? "16:9" : "4:3";
+  case kSettings_SaveState:
+  case kSettings_LoadState:
+    return "";
   }
   return "";
 }
@@ -1525,7 +1608,7 @@ static void DrawSettingsMenu(uint8 *pixels, size_t pitch, int width, int height,
                    "UP/DOWN SELECT   LEFT/RIGHT CHANGE", 0xB8CCE8, s);
   y += help_step;
   MenuTextOutlined(pixels, pitch, width, height, left, y, help,
-                   "CROSS CHANGE   CIRCLE SAVE/CLOSE", 0xB8CCE8, s);
+                   "CROSS CHANGE/RUN   CIRCLE SAVE/CLOSE", 0xB8CCE8, s);
 }
 
 static void HandleCommand(uint32 j, bool pressed) {
@@ -1553,9 +1636,21 @@ static void HandleCommand(uint32 j, bool pressed) {
   if (!pressed)
     return;
   if (j <= kKeys_Load_Last) {
-    RtlSaveLoad(kSaveLoad_Load, j - kKeys_Load);
+    const int slot = j - kKeys_Load;
+    char msg[32];
+    if (RtlSaveLoad(kSaveLoad_Load, slot))
+      snprintf(msg, sizeof msg, "STATE %d LOADED", slot + 1);
+    else
+      snprintf(msg, sizeof msg, "LOAD FAILED");
+    ShowStateToast(msg);
   } else if (j <= kKeys_Save_Last) {
-    RtlSaveLoad(kSaveLoad_Save, j - kKeys_Save);
+    const int slot = j - kKeys_Save;
+    char msg[32];
+    if (RtlSaveLoad(kSaveLoad_Save, slot))
+      snprintf(msg, sizeof msg, "STATE %d SAVED", slot + 1);
+    else
+      snprintf(msg, sizeof msg, "SAVE FAILED");
+    ShowStateToast(msg);
   } else if (j <= kKeys_Replay_Last) {
     RtlSaveLoad(kSaveLoad_Replay, j - kKeys_Replay);
   } else if (j <= kKeys_LoadRef_Last) {
@@ -1737,6 +1832,7 @@ static void QueueLoadShortcut(GamepadInfo *gi, uint32 cmd) {
   s_pending_load.mask = gi->modifiers;
   s_pending_load.cmd = cmd;
   s_pending_load.frames = 30;
+  ShowStateToast("HOLD TO LOAD");
 }
 
 static void UpdatePendingLoadShortcut(void) {

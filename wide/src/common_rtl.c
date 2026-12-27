@@ -499,17 +499,17 @@ void SmwLoadNextPlaybackSnapshot() {
   }
 }
 
-void RtlSaveLoad(int cmd, int slot) {
+bool RtlSaveLoad(int cmd, int slot) {
   char name[128];
   if (cmd == kSaveLoad_Replay && slot == 256) {
     g_playback_mode = 1;
     SmwLoadNextPlaybackSnapshot();
-    return;
+    return true;
   }
   if (slot >= 256) {
     int i = slot - 256;
     if (cmd == kSaveLoad_Save || i >= sizeof(kBugSaves) / sizeof(kBugSaves[0]))
-      return;
+      return false;
     sprintf(name, SMW_PATH_PREFIX "saves/%s.sav", kBugSaves[i]);
   } else {
     if (game_id == kGameID_SMW)
@@ -523,13 +523,14 @@ void RtlSaveLoad(int cmd, int slot) {
     FILE *f = fopen(name, "rb");
     if (f == NULL) {
       printf("Failed fopen: %s\n", name);
-      return;
+      return false;
     }
     RtlLoadFromFile(f, cmd == kSaveLoad_Replay);
     fclose(f);
   } else {
     RtlSaveSnapshot(name, false);
   }
+  return true;
 }
 
 

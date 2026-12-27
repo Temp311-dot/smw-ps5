@@ -114,7 +114,7 @@ enum {
   kSaveLoad_Replay = 3,
 };
 
-void RtlSaveLoad(int cmd, int slot);
+bool RtlSaveLoad(int cmd, int slot);
 void RtlCheat(char c);
 void RtlApuLock();
 void RtlApuUnlock();

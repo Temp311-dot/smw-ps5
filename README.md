@@ -30,7 +30,7 @@ only game artwork included.</b></p>
 |---|---|
 | Title | Super Mario World (USA) |
 | PS5 title ID | `PPSA99451` |
-| Current release | 1.5.1 |
+| Current release | 1.6.0 |
 | Output | 3840×2160 at 59.94 Hz on a 4K 60 Hz display |
 | Game frame | 398×224, 16:9 widescreen, no stretching |
 | Tested on | Jailbroken PS5, firmware 13.60 |
@@ -38,7 +38,7 @@ only game artwork included.</b></p>
 | Asset build | Automatic on the PS5 from `PPSA99451/rom/` |
 | Auto-updates | Signed GitHub releases, checked at start; installed next launch |
 | CRT filter | Optional scanlines / soft blend for the 398×224 image |
-| In-game menu | L3+Touchpad or M — CRT, scanline strength, rumble, auto-updates, aspect |
+| In-game menu | L3+Touchpad or M — CRT, scanline strength, rumble, auto-updates, aspect, save/load state |
 
 ## Contents
 
@@ -140,10 +140,12 @@ only game artwork included.</b></p>
 - **Rumble:** a short low-frequency pulse when Mario lands, and a stronger pulse
   when he is hurt. It is driven by the game's own player flags and can be
   toggled in the settings menu.
-- **Save-state shortcut:** hold L3 and click R3 to save state slot 1.
-- **Load-state shortcut:** hold L3 and press L2, keeping both held for about
-  half a second, to load state slot 1. A quick tap is ignored.
-- **Volume shortcuts:** hold L3 and press D-pad Up/Down.
+- **Save-state shortcut:** press L3 and R3 (in either order) to save state
+  slot 1. A short "STATE 1 SAVED" banner confirms it.
+- **Load-state shortcut:** press L3 and L2 (in either order) and hold both
+  for about half a second to load state slot 1. "HOLD TO LOAD" appears while
+  it waits, then "STATE 1 LOADED"; a quick tap is ignored.
+- **Volume shortcuts:** press L3 and D-pad Up/Down (in either order).
 - **Settings menu:** hold L3 and press the touchpad, or press **M** on a
   keyboard. It pauses the game and has CRT filter, scanline strength, rumble,
   auto-updates (next launch) and aspect-ratio (next launch) options.
@@ -165,7 +167,9 @@ only game artwork included.</b></p>
 - The extra per-save player data used by wide-snes-NX:
   `saves/smw_players.bin`.
 - The game's save-state feature is available; the default shortcut writes to
-  state slot 1. Save states live in the title's `saves/` directory. The wide
+  state slot 1. Save State 1 and Load State 1 are also in the in-game menu,
+  and the shortcuts/menu show a short confirmation banner. Save states live in
+  the title's `saves/` directory. The wide
   build's snapshot now includes the live widescreen PPU state; state files saved
   by builds before 1.3.0 may load with a broken picture and should be recreated.
 - Saves are stored inside the title folder (`/data/homebrew/PPSA99451/saves/`
@@ -221,7 +225,7 @@ only game artwork included.</b></p>
 - Version 1.5.0 is the first release with the fixed, re-enabled updater. The
   1.2.0 updater looks for the old `.zip.sig` name; new releases never publish
   that asset, so those old clients stop safely. Versions 1.3.0 and 1.4.0 had
-  automatic downloads disabled and need a manual install of 1.5.1. Only GitHub
+  automatic downloads disabled and need a manual install of 1.6.0. Only GitHub
   releases that attach both the ZIP and `.zip.ed25519` are offered.
 
 ### Packaging and game data
@@ -282,15 +286,15 @@ contain a `.pkg`; it is a homebrew title folder that you copy to the console.
 
 The latest signed build is attached to the
 [latest release](https://github.com/thesmokesession-bit/smw-ps5/releases/latest).
-At the time of writing it is version 1.5.1.
+At the time of writing it is version 1.6.0.
 
 ### 1. Download and verify
 
 Download these files from the release page:
 
-- `SuperMarioWorld-PS5-1.5.1.zip`
-- `SuperMarioWorld-PS5-1.5.1.zip.sha256`
-- `SuperMarioWorld-PS5-1.5.1.zip.ed25519` — detached Ed25519 signature over the
+- `SuperMarioWorld-PS5-1.6.0.zip`
+- `SuperMarioWorld-PS5-1.6.0.zip.sha256`
+- `SuperMarioWorld-PS5-1.6.0.zip.ed25519` — detached Ed25519 signature over the
   ZIP's SHA-256 digest for manual verification (not needed for a manual install)
 
 A manual install only needs the ZIP. New releases use the `.zip.ed25519`
@@ -301,10 +305,10 @@ safely.
 Verify the zip (optional but recommended). On macOS:
 
 ```sh
-shasum -a 256 -c SuperMarioWorld-PS5-1.5.1.zip.sha256
+shasum -a 256 -c SuperMarioWorld-PS5-1.6.0.zip.sha256
 ```
 
-On Linux, use `sha256sum -c SuperMarioWorld-PS5-1.5.1.zip.sha256` instead.
+On Linux, use `sha256sum -c SuperMarioWorld-PS5-1.6.0.zip.sha256` instead.
 
 ### 2. Unzip
 
@@ -401,20 +405,20 @@ logs the reason. Put your US ROM in `rom/` and launch again.
 
 ### 6. Updates
 
-Version 1.5.1 has the fixed, re-enabled signed GitHub updater. At each start the
+Version 1.6.0 has the fixed, re-enabled signed GitHub updater. At each start the
 title checks for a newer published release; if found, it downloads and verifies
 the release ZIP and installs it for the next start. `smw.ini`, `rom/`,
 `saves/`, `smw_assets.dat` and logs are preserved. A PS5 notification tells you
 when it is ready; close and start the title again. Updates are not applied to
 the running game.
 
-Install 1.5.1 once by hand if you are on 1.1.1, 1.2.0, 1.3.0 or 1.4.0: replace
+Install 1.6.0 once by hand if you are on 1.1.1, 1.2.0, 1.3.0 or 1.4.0: replace
 the title files while preserving `rom/`, `saves/`, and preferably your
 `smw.ini`. The release does not include `smw_assets.dat`; if it is absent after
 an update, the title rebuilds it from your ROM on the next launch. Back up
 `saves/` first. If your old `smw.ini` came from 1.3.0 or 1.4.0, it may still have
 `DisableUpdateCheck = 1`; turn Auto-updates On in the settings menu or change it
-to 0. Version 1.5.1 does not publish `.zip.sig`, so the old 1.2.0 updater fails
+to 0. Version 1.6.0 does not publish `.zip.sig`, so the old 1.2.0 updater fails
 safely; do not rename `.zip.ed25519` to `.zip.sig`.
 
 To uninstall, remove `/data/homebrew/PPSA99451` with your loader/FTP client.
@@ -435,11 +439,11 @@ its `.zip.ed25519` signature in the background, verifies the Ed25519 signature,
 and installs the title files for the next launch; `smw.ini`, `rom/`, `saves/`,
 `smw_assets.dat` and logs are preserved. Version 1.5.0 is the first release
 with the fixed updater re-enabled. Versions 1.3.0 and 1.4.0 had automatic
-downloads paused and need a manual install of 1.5.1. The 1.2.0 updater expects
+downloads paused and need a manual install of 1.6.0. The 1.2.0 updater expects
 the old `.zip.sig` asset; new releases never publish it, so those old clients
 stop safely.
 
-The 1.5.1 release deliberately has **no** `SuperMarioWorld-PS5-1.5.1.zip.sig`
+The 1.6.0 release deliberately has **no** `SuperMarioWorld-PS5-1.6.0.zip.sig`
 asset. Do not upload or rename a signature to `.zip.sig`. A config carried over
 from 1.3.0/1.4.0 can still have `DisableUpdateCheck = 1`; turn Auto-updates On
 in the in-game settings menu (it takes effect next launch) or change it to 0.
@@ -455,14 +459,14 @@ MCowBQYDK2VwAyEAUvkR94J9TPdUx9prcZYPYow2BxLF/0lKtZOmOgYFMkI=
 ```
 
 The signature is over the ZIP's SHA-256 digest, not over the text of the ZIP.
-1.5.1's detached signature is attached as
-`SuperMarioWorld-PS5-1.5.1.zip.ed25519` (not `.zip.sig`). You can check a
+1.6.0's detached signature is attached as
+`SuperMarioWorld-PS5-1.6.0.zip.ed25519` (not `.zip.sig`). You can check a
 downloaded release yourself (the `.sha256` file is a quick checksum):
 
 ```sh
-openssl dgst -sha256 -binary SuperMarioWorld-PS5-1.5.1.zip > update.sha256
+openssl dgst -sha256 -binary SuperMarioWorld-PS5-1.6.0.zip > update.sha256
 openssl pkeyutl -verify -pubin -inkey docs/smw-update-key.pub -rawin \
-  -in update.sha256 -sigfile SuperMarioWorld-PS5-1.5.1.zip.ed25519
+  -in update.sha256 -sigfile SuperMarioWorld-PS5-1.6.0.zip.ed25519
 ```
 
 The `.zip.ed25519` name is intentional: old 1.2.0 clients expect `.zip.sig`, and
@@ -553,15 +557,17 @@ VolumeDown = L3+DpadDown
 Menu = L3+Touchpad
 ```
 
-The **last** button named in a `+` combination is the trigger, so hold L3 and
-click R3 to save, hold L3 and press L2 for about half a second to load, and
-hold L3 while pressing D-pad Up/Down for volume. Save/load use state slot 1.
-Before a load fires, the whole load combo must stay held for about 0.5 seconds;
-a quick L2+R2 tap does nothing. This also applies to an older `smw.ini` that
-still maps `Load = L2+R2`. Change these lines to use different controller
-combinations, or remove them. The settings menu uses `Menu = L3+Touchpad`; its
-keyboard equivalent defaults to `Menu = M` under `[KeyMap]`. Older `smw.ini`
-files that have no `Menu` line get those defaults.
+Two-button `+` combinations work in either button order. Save is L3+R3; load
+is L3+L2 held for about half a second; volume is L3+D-pad Up/Down. Save/load use
+state slot 1. A banner confirms save/load, and the load shortcut shows "HOLD TO
+LOAD" while it waits. A quick tap does nothing. An older `smw.ini` that maps
+`Load = L2+R2` still works, and the new L3+L2 shortcut is added alongside it.
+If an `smw.ini` has no Save, Load or Volume gamepad mappings, the defaults
+above are filled in automatically. Change these lines to use different
+controller combinations, or map one to a combination you never press to
+disable it. The settings menu uses `Menu = L3+Touchpad`; its keyboard
+equivalent defaults to `Menu = M` under `[KeyMap]`. Older `smw.ini` files that
+have no `Menu` line get those defaults.
 
 `EnableGamepad1` and `EnableGamepad2` can be set to `false` to disable a
 controller slot. The PS5 media remote is filtered out; the DualSense is
@@ -570,8 +576,10 @@ preferred for player 1.
 ### In-game settings menu
 
 Open the menu with **L3+Touchpad** or **M**. The game and audio pause while it
-is open. Use D-pad (or arrow keys) to select a row, left/right (or A/D) or Cross
-(Enter) to change it, and Circle (Start/Escape) to save and close.
+is open. Use D-pad (or arrow keys) to select a row. Left/right (or A/D) or
+Cross (Enter) changes a setting; the Save State 1 and Load State 1 rows run
+their action when you press left/right or Cross and then close the menu.
+Circle (Start/Escape) saves and closes.
 
 - **CRT Filter:** Off, Scanlines, or Soft CRT (scanlines plus horizontal blend).
 - **Scanline Strength:** 0–100, in steps of 5.
@@ -581,6 +589,8 @@ is open. Use D-pad (or arrow keys) to select a row, left/right (or A/D) or Cross
   start with this Off; turn it On to receive future releases.
 - **Aspect (next launch):** 16:9 or 4:3. It is written to `smw.ini` and takes
   effect the next time the title starts.
+- **Save State 1 / Load State 1:** save or load slot 1 immediately. These are
+  the same slots used by the L3+R3 and L3+L2 shortcuts.
 
 Changed settings are written back to `smw.ini` when the menu closes, so they
 survive a restart.
@@ -690,7 +700,7 @@ to 0 or use the menu. See [Updates and signing](#updates-and-signing).
   `saves/`, `smw_assets.dat` and logs are preserved. Turn the check off in the
   settings menu or with `DisableUpdateCheck = 1`; see
   [Updates and signing](#updates-and-signing). If you are on 1.2.0, 1.3.0 or
-  1.4.0, install 1.5.1 manually first: replace the title files while keeping
+  1.4.0, install 1.6.0 manually first: replace the title files while keeping
   `rom/`, `saves/` and your `smw.ini`. If `smw_assets.dat` is absent, the title
   rebuilds it from the ROM on the next launch. Back up `saves/` first. Do not
   rename `.zip.ed25519` to `.zip.sig`.
@@ -735,6 +745,15 @@ to 0 or use the menu. See [Updates and signing](#updates-and-signing).
 **Audio crackles**
 - Raise `AudioSamples` in `smw.ini` from `512` to `1024` (or `2048`) and
   relaunch.
+
+**Save/load shortcuts do nothing or the load tap is ignored**
+- Press both buttons in either order. Save (`L3+R3`) is immediate; load
+  (`L3+L2`) must be held for about half a second.
+- The shortcuts show a "STATE 1 SAVED"/"HOLD TO LOAD" banner. Version 1.6.0
+  also has **Save State 1** and **Load State 1** rows in the L3+Touchpad menu.
+- Version 1.6.0 fills missing Save/Load/Volume mappings and accepts either
+  button order. Older versions need these `[GamepadMap]` lines; an old
+  `Load = L2+R2` config still uses L2+R2 until updated.
 
 **The controller does nothing or is player 2**
 - Press a button on the DualSense. The PS5 media remote is intentionally
@@ -831,11 +850,11 @@ This is a native port, not an emulator.
   remain in the game trees but are not part of this port's test coverage.
 - **Release installation requires a homebrew loader.** This is not a PSN
   package or a retail install; it is a folder under `/data/homebrew`.
-- **Auto-updates need a manual bridge to 1.5.1.** Versions 1.2.0, 1.3.0 and
+- **Auto-updates need a manual bridge to 1.6.0.** Versions 1.2.0, 1.3.0 and
   1.4.0 do not update themselves safely: 1.2.0 expects the old `.zip.sig` asset
   (never published for new releases), and 1.3.0/1.4.0 had automatic downloads
-  paused. Install 1.5.1 manually once; later releases use `.zip.ed25519` and
-  update automatically. The 1.5.1 release is Ed25519-signed with a
+  paused. Install 1.6.0 manually once; later releases use `.zip.ed25519` and
+  update automatically. The 1.6.0 release is Ed25519-signed with a
   `.zip.ed25519` file.
 - **Hands-on feature verification.** The base 16:9 port, 4K/60 output,
   controller, audio, saves and on-console asset build were verified on
@@ -848,7 +867,11 @@ This is a native port, not an emulator.
   reported 1.5.0 and its update check found 1.5.0 the latest. The 1.5.1 tile was
   installed in the title folder and the cached PS5 home-screen icon, then the
   title was re-registered; the installed eboot matches the signed 1.5.1 build
-  and app metadata reports `01.005.100`. Please report reproducible problems.
+  and app metadata reports `01.005.100`. The 1.6.0 save/load fix was checked in
+  the host build with the default config, reversed button order, a config
+  missing the shortcut entries, a 1.2.0 config using L2+R2, and the menu
+  actions; the 7-row menu was checked at both 16:9 and 4:3. Please report
+  reproducible problems.
 
 ## Build from source
 
