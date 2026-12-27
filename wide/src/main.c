@@ -715,6 +715,15 @@ static void Ps5Renderer_EndDraw(void) {
   int aspect = g_config.extended_aspect_ratio > 0 ? 0 : 1;
   int r = smw_vk_present_frame(&g_ps5_vk, g_ps5_frame, g_ps5_frame_w, g_ps5_frame_h,
                                g_ps5_frame_w * 4, aspect);
+  static int s_launch_picture_hidden;
+  if (!s_launch_picture_hidden && r == 0) {
+    /* pic1.dds is the shell's launch/loading picture.  It stays above the title
+     * until the title hides it; without this call the art covers the game. */
+    extern int sceSystemServiceHideSplashScreen(void);
+    int sr = sceSystemServiceHideSplashScreen();
+    s_launch_picture_hidden = 1;
+    fprintf(stderr, "[SMW] launch picture hidden (0x%x)\n", (unsigned)sr);
+  }
   if (r != 0 && r != -2)
     fprintf(stderr, "[SMW] Vulkan present failed: %d (last %u)\n", r, g_ps5_vk.last_result);
   g_ps5_log_frames++;

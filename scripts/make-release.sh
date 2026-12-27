@@ -4,11 +4,12 @@
 #   scripts/make-release.sh [title-folder] [output-dir]
 # Defaults: dist-wide/PPSA99451 and releases/
 #
-# The zip contains the signed title folder, config, home-screen icon, README,
-# rom/README.txt and licences. It never contains smw_assets.dat, a ROM, saves,
-# logs or screenshots: the title builds smw_assets.dat on the console from the
-# ROM the user puts in its rom/ folder (wide build), or the user follows the
-# manual extraction instructions for the 4:3 fallback.
+# The zip contains the signed title folder, config, home-screen icon and
+# selection/launch backgrounds, README, rom/README.txt and licences. It never
+# contains smw_assets.dat, a ROM, saves, logs or screenshots: the title builds
+# smw_assets.dat on the console from the ROM the user puts in its rom/ folder
+# (wide build), or the user follows the manual extraction instructions for the
+# 4:3 fallback.
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 title=${1:-"$root/dist-wide/PPSA99451"}

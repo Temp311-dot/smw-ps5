@@ -1,4 +1,4 @@
-Super Mario World - native PS5 port (PPSA99451) - version 1.6.0
+Super Mario World - native PS5 port (PPSA99451) - version 1.7.0
 ================================================================
 
 A native C port of Super Mario World (snesrev/smw) with the wide-snes 16:9
@@ -21,6 +21,8 @@ FEATURES
   - 16:9 widescreen without stretching: 398x224 instead of 256x224 (+71 pixels
     per side), showing more of the level. Title, overworld and levels are
     widescreen; the in-level status bar is anchored to the corners.
+  - Custom PS5 home-screen art: a 512x512 tile plus 3840x2160 BC7 selection and
+    launch backgrounds. The launch splash is dismissed after the first frame.
   - Widescreen engine extras: 22 sprite slots instead of 12, larger OAM and
     wider spawn ranges. Optional Luigi mode and optional separate Luigi
     graphics are supported; the optional graphics files are not included.
@@ -55,8 +57,9 @@ FEATURES
     try a non-vanilla 512 KiB US-base ROM. The hack must keep the vanilla
     asset layout; code/data changes elsewhere will not work. Off by default.
   - Signed GitHub auto-updates: 1.5.0 introduced the fixed updater; 1.5.1
-    updates the home-screen tile. At each start it checks the latest release,
-    verifies the ZIP with Ed25519 and installs the title for the next start.
+    added the home-screen tile and 1.7.0 the background. At each start it checks
+    the latest release, verifies the ZIP with Ed25519 and installs the title for
+    the next start.
     User files are preserved. The old 1.2.0 updater's .zip.sig is never
     published, so it stops safely; releases use .zip.ed25519.
   - 4:3 fallback source exists in the repository (smw/), but this title is the
@@ -70,16 +73,18 @@ UPDATES AND SIGNING
   Auto-updates are on by default; the settings menu has an Auto-updates switch
   (next launch), or set [General] DisableUpdateCheck = 0/1 in smw.ini.
   Version 1.5.0 is the first release with the fixed updater re-enabled.
-  Versions 1.2.0, 1.3.0 and 1.4.0 need a manual install of 1.6.0. The 1.2.0
+  Versions 1.2.0, 1.3.0 and 1.4.0 need a manual install of 1.7.0. The 1.2.0
   updater looks for the old .zip.sig asset; new releases never publish it, so
   it stops safely. Versions 1.3.0/1.4.0 had automatic downloads paused.
   A config carried over from 1.3.0/1.4.0 may still say DisableUpdateCheck = 1;
   change it or use the menu.
-  Version 1.5.1 introduced the new home-screen icon. The title-folder icon is
-  replaced by the update, but the PS5 can cache the home-screen tile; re-register
-  the title after updating to refresh it.
-  The release is signed with Ed25519; 1.6.0's detached signature is
-  SuperMarioWorld-PS5-1.6.0.zip.ed25519 (not .zip.sig), checked against
+  Version 1.5.1 introduced the new home-screen icon and 1.7.0 adds the 4K
+  selection/launch backgrounds. The auto-update replaces the title-folder art,
+  but the PS5 can cache home-screen art; re-register the title after updating to
+  refresh the tile and background. The title hides the launch splash after its
+  first frame so pic1.dds does not stay over the game.
+  The release is signed with Ed25519; 1.7.0's detached signature is
+  SuperMarioWorld-PS5-1.7.0.zip.ed25519 (not .zip.sig), checked against
   docs/smw-update-key.pub. The updater leaves its curl handles open because
   curl_easy_cleanup can wait forever on a PS5 TLS connection (the Frequency and
   Perfect Eye PS5 updaters use the same rule).
@@ -106,8 +111,10 @@ REQUIREMENTS
 FILES IN THIS FOLDER
   eboot.bin            the signed PS5 title
   cacert.pem           CA bundle for the updater's HTTPS connection
-  sce_sys/param.json   title metadata (title id PPSA99451, version 1.6.0)
+  sce_sys/param.json   title metadata (title id PPSA99451, version 1.7.0)
   sce_sys/icon0.png    home-screen icon
+  sce_sys/pic0.dds     home-screen selection background (3840x2160 BC7)
+  sce_sys/pic1.dds     launch/loading background (3840x2160 BC7)
   sce_module/libc.prx  the SDK's libc module
   smw.ini              game configuration
   rom/README.txt       where to put your ROM; the ROM goes next to it
@@ -136,7 +143,7 @@ INSTALL
      can be removed after the first build, or kept so the title can rebuild.
      To force a rebuild, delete smw_assets.dat and launch again. If no ROM is
      present when you delete it, put the ROM back before launching.
-  6. To update from 1.1.1, 1.2.0, 1.3.0 or 1.4.0, install 1.6.0 by hand:
+  6. To update from 1.1.1, 1.2.0, 1.3.0 or 1.4.0, install 1.7.0 by hand:
      replace the title files but keep rom/ and saves/. The release does not
      include smw_assets.dat, so the next launch can rebuild it from your ROM.
      Back up saves/ first. After that, 1.5.0 and later check GitHub at each start and
@@ -228,10 +235,10 @@ KNOWN LIMITATIONS
     built; progress is in smw.log.
   - Widescreen coverage is the wide-snes implementation and not every rare
     visual edge case has been play-tested; report reproducible issues.
-  - Auto-updates need a manual bridge to 1.6.0. Versions 1.2.0, 1.3.0 and
+  - Auto-updates need a manual bridge to 1.7.0. Versions 1.2.0, 1.3.0 and
     1.4.0 do not update themselves safely: 1.2.0 expects the old .zip.sig
     (never published for new releases), and 1.3.0/1.4.0 had automatic downloads
-    paused. Install 1.6.0 manually; later releases use .zip.ed25519 and update
+    paused. Install 1.7.0 manually; later releases use .zip.ed25519 and update
     themselves.
   - A homebrew loader is required; this is not a retail/PKG install.
 
@@ -245,7 +252,7 @@ CREDITS
   this project; JSRF PS5 / Crimson Skies / PS5_Burnout3 / PS5_Vulkan /
   PacBrew / Perfect Eye build-stack components. See licenses/ for the full
   notices, including the GPL-3.0 PS5 SDK platform layer and the Nintendo
-  artwork notice for the title icon.
+  artwork notice for the title icon and home-screen backgrounds.
 
 No ROM, smw_assets.dat, or other extracted game data is included with this
 title. You must supply your own legally obtained US ROM. The title builds its
